@@ -139,7 +139,9 @@ public class NER {
              List<String> results = new ArrayList<>();
 
              for (String modelName : modelNames) {
+                 String models1 = "/models/" + modelName;
                  InputStream modelStream = NER.class.getResourceAsStream("/models/" + modelName);
+                 System.out.println(models1);
                  if (modelStream == null) {
                      System.err.println("Модель не найдена: " +  modelName);
                      continue;
@@ -168,7 +170,5 @@ public class NER {
     } catch (IOException e) {
             e.printStackTrace();
         }
-
-
     }
 }
