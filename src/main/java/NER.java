@@ -106,8 +106,69 @@ public class NER {
                     System.out.println("Сущность: " + tokens[nameSpans[i].getStart()]);
                 }
             }
+
+            //Обработка нескольких предложений
+            System.out.println("\nНесколько предложений");
+            for (String sentence : sentences) {
+                String tokens[] = tokenizer.tokenize(sentence);
+                Span nameSpans[] = nameFinder.find(tokens);
+                double[] spanProbs = nameFinder.probs(nameSpans);
+
+                for (int i = 0; i < nameSpans.length; i++) {
+                    System.out.println("Span: " + nameSpans[i].toString());
+                    System.out.println("Сущность: " + tokens[nameSpans[i].getStart()]);
+                    System.out.println("Вероятность: " + spanProbs[i]);
+                }
+                System.out.println();
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }
+
+        //Работа с несколькими моделями в OpenNLP
+        System.out.println("\nИспользование моделей физических лиц, организаций, географических мест");
+
+        try {InputStream tokenStream = NER.class.getResourceAsStream("/models/en-token.bin");
+             //Проверка на успешную загрузку ресурса
+             if (tokenStream == null) throw new IOException("Ресурс en-token.bin не найден");
+
+             TokenizerModel tokenModel =  new TokenizerModel(tokenStream);
+             Tokenizer tokenizer = new TokenizerME(tokenModel);
+             String[] modelNames = {"en-ner-person.bin", "en-ner-location.bin", "en-ner-organization.bin"};
+
+             List<String> results = new ArrayList<>();
+
+             for (String modelName : modelNames) {
+                 InputStream modelStream = NER.class.getResourceAsStream("/models/" + modelName);
+                 if (modelStream == null) {
+                     System.err.println("Модель не найдена: " +  modelName);
+                     continue;
+                 }
+
+                 TokenNameFinderModel entityModel = new TokenNameFinderModel(modelStream);
+                 NameFinderME nameFinder = new NameFinderME(entityModel);
+
+                 for (int i = 0; i<sentences.length; i++) {
+                     String[] tokens = tokenizer.tokenize(sentences[i]);
+                     Span[] spans = nameFinder.find(tokens);
+
+                     for (Span span : spans) {
+                         String entityType = modelName.replace(".bin", "").toUpperCase();
+                         results.add(String.format("Предложение %d | %s | %s: \"%s\"", i, span, entityType, tokens[span.getStart()]));
+                     }
+                 }
+
+                 nameFinder.clearAdaptiveData();
+
+             }
+             System.out.println("Найденные сущности:");
+             for (String result : results) {
+                 System.out.println(result);
+             }
+    } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+
     }
 }
